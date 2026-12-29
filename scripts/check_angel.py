@@ -310,6 +310,8 @@ def check_enlarged(report: Report, browser: Browser, url: str) -> None:
         " const w = Math.min(a.right, c.right - inset) - x, h = Math.min(a.bottom, c.bottom - inset) - y;"
         " return w > 0 && h > 0 ? { x, y, width: w, height: h } : null; })()"
     )
+    # Long tasks first: the screenshots below are the test's own work.
+    check_quiet(report, page, errors, "enlarged angel")
     if overlap is None:
         report.check("enlarged angel: overlaps a card to test", False, "no overlap; test setup is wrong")
     else:
@@ -318,7 +320,6 @@ def check_enlarged(report: Report, browser: Browser, url: str) -> None:
         without_angel = page.screenshot(clip=overlap)
         changed = changed_pixels(with_angel, without_angel)
         report.check("enlarged angel: stays behind the cards", changed == 0, f"{changed} pixels changed")
-    check_quiet(report, page, errors, "enlarged angel")
     page.close()
 
 
