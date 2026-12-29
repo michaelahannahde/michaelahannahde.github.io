@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      GitHub Pages cannot send response headers, so the security policy lives here.
+      Everything the page loads must come from this site: no inline scripts or
+      styles, no third-party scripts, fonts or images. frame-ancestors is ignored
+      in a meta tag; GitHub Pages offers no header-based alternative.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="color-scheme" content="dark light" />
+    <title>[Your Name] | Portfolio</title>
+    <meta
+      name="description"
+      content="[One sentence: who you are and which master's field you are applying for.]"
+    />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="main.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a
+          class="site-header__brand"
+          href="#top"
+          aria-label="[Your Name], back to top"
+        >
+          <span class="site-header__prompt" aria-hidden="true">~/</span
+          >[your-name]
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <ul class="site-nav__list">
+            <li><a class="site-nav__link" href="#research">Research</a></li>
+            <li><a class="site-nav__link" href="#education">Education</a></li>
+            <li><a class="site-nav__link" href="#projects">Projects</a></li>
+            <li><a class="site-nav__link" href="#security">Security</a></li>
+            <li><a class="site-nav__link" href="#experience">Experience</a></li>
+            <li><a class="site-nav__link" href="#skills">Skills</a></li>
+            <li>
+              <a class="site-nav__link" href="#publications">Publications</a>
+            </li>
+            <li><a class="site-nav__link" href="#contact">Contact</a></li>
+          </ul>
+        </nav>
+        <!-- Shown by main.js only; without JavaScript the page follows the system theme. -->
+        <button class="theme-toggle" type="button" hidden>
+          <span class="theme-toggle__icon" aria-hidden="true">◐</span>
+          <span class="theme-toggle__label">Light theme</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="page" tabindex="-1">
+      <section id="top" class="hero" aria-labelledby="hero-title">
+        <p class="hero__prompt"><span aria-hidden="true">$ </span>whoami</p>
+        <h1 id="hero-title" class="hero__title">[Your Name]</h1>
+        <p class="hero__tagline">
+          [One line on your field and direction, e.g. "Software engineer moving
+          into security research".]
+        </p>
+        <p class="hero__summary">
+          [Two or three sentences: your background, what you want to study in
+          the master's, and why. Keep it consistent with your statement of
+          purpose.]
+        </p>
+        <ul class="link-list" aria-label="Main links">
+          <li>
+            <a class="button button--primary" href="assets/cv.pdf"
+              >Download CV (PDF)</a
+            >
+          </li>
+          <li>
+            <a class="button" href="https://github.com/[username]">GitHub</a>
+          </li>
+          <li><a class="button" href="mailto:[you@example.com]">Email</a></li>
+        </ul>
+      </section>
+
+      <section id="research" class="section" aria-labelledby="research-title">
+        <h2 id="research-title" class="section__title">Research interests</h2>
+        <p class="section__intro">
+          [One sentence that frames your interests as a whole.]
+        </p>
+        <ul class="card-grid">
+          <li class="card">
+            <h3 class="card__title">[Interest 1]</h3>
+            <p class="card__text">
+              [Why it interests you and what you have already done in this
+              area.]
+            </p>
+          </li>
+          <li class="card">
+            <h3 class="card__title">[Interest 2]</h3>
+            <p class="card__text">
+              [Why it interests you and what you have already done in this
+              area.]
+            </p>
+          </li>
+          <li class="card">
+            <h3 class="card__title">[Interest 3]</h3>
+            <p class="card__text">
+              [Why it interests you and what you have already done in this
+              area.]
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="education" class="section" aria-labelledby="education-title">
+        <h2 id="education-title" class="section__title">Education</h2>
+        <ol class="timeline">
+          <li class="timeline__item">
+            <p class="timeline__period">[Start year] – [End year]</p>
+            <h3 class="timeline__heading">
+              [Degree, e.g. B.Sc. in Computer Science]
+            </h3>
+            <p class="timeline__place">[University], [City, Country]</p>
+            <ul class="timeline__details">
+              <li>[Thesis or final project: title and one-line result]</li>
+              <li>[GPA, if it helps your application]</li>
+              <li>[Relevant courses, honours or scholarships]</li>
+            </ul>
+          </li>
+        </ol>
+      </section>
+
+      <section id="projects" class="section" aria-labelledby="projects-title">
+        <h2 id="projects-title" class="section__title">Projects</h2>
+        <p class="section__intro">
+          [Three to five projects that fit the field you are applying for.]
+        </p>
+        <div class="card-grid">
+          <article class="card">
+            <h3 class="card__title">[Project name]</h3>
+            <p class="card__text">
+              <strong>Problem:</strong> [What problem it solves.]
+            </p>
+            <p class="card__text">
+              <strong>What I built:</strong> [Your part and the approach.]
+            </p>
+            <p class="card__text">
+              <strong>Result:</strong> [Outcome, ideally measurable.]
+            </p>
+            <ul class="tag-list" aria-label="Technologies">
+              <li class="tag">[Language]</li>
+              <li class="tag">[Tool]</li>
+            </ul>
+            <a
+              class="card__link"
+              href="https://github.com/[username]/[repository]"
+              >Source code<span class="visually-hidden">
+                for [Project name]</span
+              ></a
+            >
+          </article>
+          <article class="card">
+            <h3 class="card__title">[Project name]</h3>
+            <p class="card__text">
+              <strong>Problem:</strong> [What problem it solves.]
+            </p>
+            <p class="card__text">
+              <strong>What I built:</strong> [Your part and the approach.]
+            </p>
+            <p class="card__text">
+              <strong>Result:</strong> [Outcome, ideally measurable.]
+            </p>
+            <ul class="tag-list" aria-label="Technologies">
+              <li class="tag">[Language]</li>
+              <li class="tag">[Tool]</li>
+            </ul>
+            <a
+              class="card__link"
+              href="https://github.com/[username]/[repository]"
+              >Source code<span class="visually-hidden">
+                for [Project name]</span
+              ></a
+            >
+          </article>
+          <article class="card">
+            <h3 class="card__title">[Project name]</h3>
+            <p class="card__text">
+              <strong>Problem:</strong> [What problem it solves.]
+            </p>
+            <p class="card__text">
+              <strong>What I built:</strong> [Your part and the approach.]
+            </p>
+            <p class="card__text">
+              <strong>Result:</strong> [Outcome, ideally measurable.]
+            </p>
+            <ul class="tag-list" aria-label="Technologies">
+              <li class="tag">[Language]</li>
+              <li class="tag">[Tool]</li>
+            </ul>
+            <a
+              class="card__link"
+              href="https://github.com/[username]/[repository]"
+              >Source code<span class="visually-hidden">
+                for [Project name]</span
+              ></a
+            >
+          </article>
+        </div>
+      </section>
+
+      <section id="security" class="section" aria-labelledby="security-title">
+        <h2 id="security-title" class="section__title">Security and CTF</h2>
+        <p class="section__intro">
+          [One sentence on your security work: team, focus areas, how long.]
+        </p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption class="data-table__caption">
+              Selected CTF results
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Event</th>
+                <th scope="col">Year</th>
+                <th scope="col">Team</th>
+                <th scope="col">Rank</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>[CTF name]</td>
+                <td>[Year]</td>
+                <td>[Team or solo]</td>
+                <td>[Rank / number of teams]</td>
+              </tr>
+              <tr>
+                <td>[CTF name]</td>
+                <td>[Year]</td>
+                <td>[Team or solo]</td>
+                <td>[Rank / number of teams]</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 class="section__subtitle">Write-ups, tools and certifications</h3>
+        <ul class="plain-list">
+          <li>
+            <a href="https://github.com/[username]/[writeups]"
+              >[Write-up title]</a
+            >
+            – [category, one line]
+          </li>
+          <li>[Security tool you built] – [what it does]</li>
+          <li>[Certification, issuer, year]</li>
+        </ul>
+      </section>
+
+      <section
+        id="experience"
+        class="section"
+        aria-labelledby="experience-title"
+      >
+        <h2 id="experience-title" class="section__title">Experience</h2>
+        <ol class="timeline">
+          <li class="timeline__item">
+            <p class="timeline__period">[Start] – [End or Present]</p>
+            <h3 class="timeline__heading">[Role]</h3>
+            <p class="timeline__place">[Organisation], [City, Country]</p>
+            <ul class="timeline__details">
+              <li>
+                [What you did, with the skill that matters for the master's]
+              </li>
+              <li>[A result you can name]</li>
+            </ul>
+          </li>
+          <li class="timeline__item">
+            <p class="timeline__period">[Start] – [End]</p>
+            <h3 class="timeline__heading">[Role]</h3>
+            <p class="timeline__place">[Organisation], [City, Country]</p>
+            <ul class="timeline__details">
+              <li>
+                [What you did, with the skill that matters for the master's]
+              </li>
+            </ul>
+          </li>
+        </ol>
+      </section>
+
+      <section id="skills" class="section" aria-labelledby="skills-title">
+        <h2 id="skills-title" class="section__title">Skills</h2>
+        <dl class="skill-list">
+          <div class="skill-list__row">
+            <dt class="skill-list__term">Languages</dt>
+            <dd class="skill-list__value">[e.g. Python, Java, C]</dd>
+          </div>
+          <div class="skill-list__row">
+            <dt class="skill-list__term">Security</dt>
+            <dd class="skill-list__value">
+              [e.g. web exploitation, reverse engineering]
+            </dd>
+          </div>
+          <div class="skill-list__row">
+            <dt class="skill-list__term">Tools</dt>
+            <dd class="skill-list__value">[e.g. Git, Linux, Docker]</dd>
+          </div>
+          <div class="skill-list__row">
+            <dt class="skill-list__term">Spoken languages</dt>
+            <dd class="skill-list__value">[e.g. English (C1), German (B1)]</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section
+        id="publications"
+        class="section"
+        aria-labelledby="publications-title"
+      >
+        <h2 id="publications-title" class="section__title">
+          Publications and awards
+        </h2>
+        <p class="section__intro">
+          [Remove this section if you have none yet.]
+        </p>
+        <ul class="plain-list">
+          <li>[Author list]. <cite>[Title]</cite>. [Venue], [Year].</li>
+          <li>[Award name], [Issuer], [Year]</li>
+        </ul>
+      </section>
+
+      <section id="contact" class="section" aria-labelledby="contact-title">
+        <h2 id="contact-title" class="section__title">Contact</h2>
+        <p class="section__intro">
+          [One sentence inviting supervisors or admissions staff to get in
+          touch.]
+        </p>
+        <ul class="plain-list">
+          <li>
+            Email: <a href="mailto:[you@example.com]">[you@example.com]</a>
+          </li>
+          <li>
+            GitHub:
+            <a href="https://github.com/[username]">github.com/[username]</a>
+          </li>
+          <li>
+            LinkedIn:
+            <a href="https://www.linkedin.com/in/[profile]"
+              >linkedin.com/in/[profile]</a
+            >
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p class="site-footer__text">
+        © [Year] [Your Name]. Plain HTML, CSS and a little JavaScript. No
+        tracking.
+      </p>
+    </footer>
+  </body>
+</html>

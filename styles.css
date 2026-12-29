@@ -1,0 +1,544 @@
+/*
+ * micha_web portfolio styles.
+ *
+ * One file on purpose: the site is a single page with no build step, so
+ * splitting into imported partials would only add requests.
+ *
+ * Theming: every colour is defined once with light-dark(). The used colour
+ * scheme comes from the system preference, or from data-theme on <html>
+ * when the visitor picked one with the toggle (main.js).
+ *
+ * Sections: 1 tokens, 2 base, 3 layout, 4 components, 5 utilities,
+ * 6 motion and print.
+ */
+
+/* 1. Tokens ---------------------------------------------------------------- */
+
+:root {
+  color-scheme: light dark;
+
+  /* Colours: light-dark(<light value>, <dark value>) */
+  --color-background: light-dark(#f6f8f7, #0f1412);
+  --color-surface: light-dark(#ffffff, #161d1a);
+  --color-text: light-dark(#14201b, #d6e2dc);
+  --color-text-muted: light-dark(#4b5d55, #93a69d);
+  --color-accent: light-dark(#13703a, #5fd98a);
+  --color-accent-contrast: light-dark(#ffffff, #0f1412);
+  --color-border: light-dark(#d3ded8, #26332d);
+  --color-focus: light-dark(#0b5cad, #7cc4ff);
+
+  /* Typography: system fonts only, no third-party font downloads */
+  --font-family-base:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-family-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: clamp(2rem, 6vw, 3.25rem);
+  --font-size-h2: clamp(1.375rem, 3vw, 1.75rem);
+  --line-height-base: 1.6;
+  --line-height-tight: 1.2;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Layout */
+  --content-width: 60rem;
+  --measure-width: 42rem; /* comfortable line length for running text */
+  --header-height: 3.5rem;
+
+  /* Borders */
+  --border-width: 1px;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+
+  /* Transitions */
+  --transition-base: 150ms ease;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* 2. Base ------------------------------------------------------------------ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-block-start: var(--space-4);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  line-height: var(--line-height-tight);
+}
+
+p,
+ul,
+ol,
+dl {
+  margin: 0;
+}
+
+a {
+  color: var(--color-accent);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* 3. Layout ---------------------------------------------------------------- */
+
+/*
+ * Not sticky on purpose: the header wraps to two or more rows at most widths
+ * (brand, eight links and the buttons), so a pinned header would hide section
+ * headings after an in-page jump. The brand link leads back to the top.
+ */
+.site-header {
+  background: var(--color-background);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.site-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  max-width: var(--content-width);
+  min-height: var(--header-height);
+  padding: var(--space-2) var(--space-4);
+  margin-inline: auto;
+}
+
+.site-header__brand {
+  font-family: var(--font-family-mono);
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.site-header__prompt {
+  color: var(--color-accent);
+}
+
+.page {
+  max-width: var(--content-width);
+  padding: 0 var(--space-4);
+  margin-inline: auto;
+}
+
+.section {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-12);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.site-footer {
+  padding: var(--space-8) var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+/* 4. Components ------------------------------------------------------------ */
+
+/* Skip link: off-screen until focused */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 20;
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-accent-contrast);
+  background: var(--color-accent);
+  border-radius: var(--radius-sm);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* Navigation */
+.site-nav {
+  order: 3;
+  width: 100%;
+}
+
+.site-nav__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav__link {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.site-nav__link:hover {
+  color: var(--color-accent);
+}
+
+/* Theme toggle */
+.theme-toggle {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.theme-toggle[hidden] {
+  display: none;
+}
+
+.theme-toggle:hover {
+  border-color: var(--color-accent);
+}
+
+/* Hero */
+.hero {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-12) var(--space-16);
+}
+
+.hero__prompt {
+  font-family: var(--font-family-mono);
+  color: var(--color-accent);
+}
+
+.hero__title {
+  font-size: var(--font-size-xl);
+}
+
+.hero__tagline {
+  font-size: var(--font-size-lg);
+  color: var(--color-text-muted);
+}
+
+.hero__summary {
+  max-width: var(--measure-width);
+}
+
+/* Section headings: the "## " marker is decorative and hidden from screen readers */
+.section__title {
+  font-size: var(--font-size-h2);
+}
+
+.section__title::before {
+  color: var(--color-accent);
+  content: "## " / "";
+}
+
+.section__subtitle {
+  font-size: var(--font-size-lg);
+}
+
+.section__intro {
+  max-width: var(--measure-width);
+  color: var(--color-text-muted);
+}
+
+/* Link buttons */
+.link-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.button {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.button:hover {
+  border-color: var(--color-accent);
+}
+
+.button--primary {
+  color: var(--color-accent-contrast);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+/* Cards */
+.card-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.card__title {
+  font-size: var(--font-size-lg);
+}
+
+.card__text {
+  color: var(--color-text);
+}
+
+.card__link {
+  margin-block-start: auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+/* Tags */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  padding: 0 var(--space-2);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+/* Timeline (education, experience) */
+.timeline {
+  display: grid;
+  gap: var(--space-8);
+  padding: 0;
+  list-style: none;
+}
+
+.timeline__item {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-4);
+  border-inline-start: 2px solid var(--color-accent);
+}
+
+.timeline__period {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.timeline__heading {
+  font-size: var(--font-size-lg);
+}
+
+.timeline__place {
+  color: var(--color-text-muted);
+}
+
+.timeline__details {
+  padding-inline-start: var(--space-6);
+  margin-block-start: var(--space-2);
+}
+
+/* Data table (CTF results) */
+.table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table__caption {
+  padding-block-end: var(--space-2);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: start;
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.data-table th {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+/* Skills definition list */
+.skill-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.skill-list__row {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.skill-list__term {
+  font-family: var(--font-family-mono);
+  font-weight: 700;
+}
+
+.skill-list__value {
+  margin: 0;
+}
+
+/* Plain list */
+.plain-list {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-6);
+}
+
+
+/* 5. Utilities ------------------------------------------------------------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+}
+
+/* Breakpoints (mobile first) ------------------------------------------------ */
+
+@media (min-width: 768px) {
+  .site-nav {
+    order: 0;
+    width: auto;
+  }
+
+  .card-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .skill-list__row {
+    grid-template-columns: 12rem 1fr;
+    gap: var(--space-4);
+  }
+}
+
+@media (min-width: 992px) {
+  .card-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* 6. Motion and print ------------------------------------------------------ */
+
+/* Motion is opt-in: only for visitors who have not asked for less. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .button {
+    transition: border-color var(--transition-base);
+  }
+}
+
+@media print {
+  /* Also beats a theme chosen with the toggle: printouts are always light. */
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+
+  .site-header,
+  .skip-link,
+  .theme-toggle {
+    display: none;
+  }
+
+  .section {
+    padding-block: var(--space-6);
+    break-inside: avoid;
+  }
+
+  a[href^="http"]::after {
+    font-size: var(--font-size-sm);
+    content: " (" attr(href) ")";
+  }
+}
