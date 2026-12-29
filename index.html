@@ -51,11 +51,20 @@
             <li><a class="site-nav__link" href="#contact">Contact</a></li>
           </ul>
         </nav>
-        <!-- Shown by main.js only; without JavaScript the page follows the system theme. -->
-        <button class="theme-toggle" type="button" hidden>
-          <span class="theme-toggle__icon" aria-hidden="true">◐</span>
-          <span class="theme-toggle__label">Light theme</span>
-        </button>
+        <!--
+          Shown by main.js only. Without JavaScript the page follows the system
+          theme and keeps the CRT effect on.
+        -->
+        <div class="site-header__controls">
+          <button class="toggle-button crt-toggle" type="button" hidden>
+            <span class="crt-toggle__state" aria-hidden="true"></span>
+            <span>CRT effect</span>
+          </button>
+          <button class="toggle-button theme-toggle" type="button" hidden>
+            <span class="toggle-button__icon" aria-hidden="true">◐</span>
+            <span class="theme-toggle__label">Light theme</span>
+          </button>
+        </div>
       </div>
     </header>
 

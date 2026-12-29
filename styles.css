@@ -21,7 +21,7 @@
   --color-background: light-dark(#f6f8f7, #0f1412);
   --color-surface: light-dark(#ffffff, #161d1a);
   --color-text: light-dark(#14201b, #d6e2dc);
-  --color-text-muted: light-dark(#4b5d55, #93a69d);
+  --color-text-muted: light-dark(#4b5d55, #a6b8af);
   --color-accent: light-dark(#13703a, #5fd98a);
   --color-accent-contrast: light-dark(#ffffff, #0f1412);
   --color-border: light-dark(#d3ded8, #26332d);
@@ -64,6 +64,27 @@
 
   /* Transitions */
   --transition-base: 150ms ease;
+
+  /*
+   * CRT effect (section 4, "CRT overlay"). Stronger in dark mode, where a real
+   * CRT shows its scanlines and glow; light mode only hints at them.
+   * Scanline, RGB mask and vignette strength are capped so that every text
+   * colour keeps 4.5:1 contrast (WCAG AA) on the page and card backgrounds
+   * where they darken it most: a scanline row on a mask stripe in a screen
+   * corner. Raise any of them only after re-checking that ratio.
+   */
+  --crt-line-period: 3px;
+  --crt-line-height: 1px;
+  --crt-mask-stripe: 1px;
+  --crt-scanline: light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.18));
+  --crt-mask-red: rgb(255 0 0 / 0.02);
+  --crt-mask-green: rgb(0 255 0 / 0.02);
+  --crt-mask-blue: rgb(0 0 255 / 0.02);
+  --crt-vignette: light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.12));
+  --crt-glow: light-dark(transparent, rgb(95 217 138 / 0.3));
+  --crt-fringe-offset: 0.02em;
+  --crt-fringe-red: light-dark(transparent, rgb(255 60 90 / 0.25));
+  --crt-fringe-blue: light-dark(transparent, rgb(60 180 255 / 0.25));
 }
 
 :root[data-theme="light"] {
@@ -226,8 +247,15 @@ a:hover {
   color: var(--color-accent);
 }
 
-/* Theme toggle */
-.theme-toggle {
+/* Header buttons: theme and CRT effect */
+.site-header__controls {
+  display: flex;
+  gap: var(--space-2);
+  /* Stay at the right edge, also when the header wraps them onto a new row. */
+  margin-inline-start: auto;
+}
+
+.toggle-button {
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
@@ -241,12 +269,22 @@ a:hover {
   cursor: pointer;
 }
 
-.theme-toggle[hidden] {
+.toggle-button[hidden] {
   display: none;
 }
 
-.theme-toggle:hover {
+.toggle-button:hover {
   border-color: var(--color-accent);
+}
+
+/* The on/off state as a terminal checkbox, so it does not rely on colour. */
+.crt-toggle__state::before {
+  content: "[ ]";
+}
+
+.crt-toggle[aria-pressed="true"] .crt-toggle__state::before {
+  color: var(--color-accent);
+  content: "[x]";
 }
 
 /* Hero */
@@ -466,6 +504,71 @@ a:hover {
   padding-inline-start: var(--space-6);
 }
 
+/*
+ * CRT overlay.
+ *
+ * Old pixel art was drawn for CRT screens, which blurred hard pixel edges into
+ * soft shading. This imitates that on a sharp HD screen:
+ * - scanlines and an RGB aperture-grille mask (body::before),
+ * - a dark vignette from the curved glass (body::after),
+ * - phosphor glow on headings and accent text, with slight colour fringing on
+ *   headings (text-shadow).
+ *
+ * Kept deliberately calm for long reading: body text stays sharp (no glow),
+ * and nothing is animated.
+ *
+ * Both layers are fixed, out of the flow and ignore the pointer, so the page
+ * lays out and behaves exactly as without them. Off when <html> has
+ * data-crt="off" (button in main.js). The media query keeps it off for
+ * visitors who asked for more contrast, under forced colours and in print;
+ * browsers that do not understand the query also get the plain page.
+ */
+@media screen and (not (prefers-contrast: more)) and (forced-colors: none) {
+  :root:not([data-crt="off"])
+    :is(.site-header__prompt, .hero__prompt, a:not(.button)) {
+    text-shadow: 0 0 0.2em var(--crt-glow);
+  }
+
+  :root:not([data-crt="off"]) :is(h1, h2, h3) {
+    text-shadow:
+      calc(-1 * var(--crt-fringe-offset)) 0 var(--crt-fringe-red),
+      var(--crt-fringe-offset) 0 var(--crt-fringe-blue),
+      0 0 0.3em var(--crt-glow);
+  }
+
+  :root:not([data-crt="off"]) body::before,
+  :root:not([data-crt="off"]) body::after {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    content: "";
+  }
+
+  :root:not([data-crt="off"]) body::before {
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(var(--crt-line-period) - var(--crt-line-height)),
+        var(--crt-scanline) 0 var(--crt-line-period)
+      ),
+      repeating-linear-gradient(
+        to right,
+        var(--crt-mask-red) 0 var(--crt-mask-stripe),
+        var(--crt-mask-green) 0 calc(2 * var(--crt-mask-stripe)),
+        var(--crt-mask-blue) 0 calc(3 * var(--crt-mask-stripe))
+      );
+  }
+
+  :root:not([data-crt="off"]) body::after {
+    background: radial-gradient(
+      ellipse at center,
+      transparent 60%,
+      var(--crt-vignette) 100%
+    );
+  }
+}
+
 
 /* 5. Utilities ------------------------------------------------------------- */
 
@@ -519,6 +622,13 @@ a:hover {
   }
 }
 
+/* Without the effect (see "CRT overlay") its button would do nothing. */
+@media (prefers-contrast: more), (forced-colors: active) {
+  .crt-toggle {
+    display: none;
+  }
+}
+
 @media print {
   /* Also beats a theme chosen with the toggle: printouts are always light. */
   :root,
@@ -528,7 +638,7 @@ a:hover {
 
   .site-header,
   .skip-link,
-  .theme-toggle {
+  .toggle-button {
     display: none;
   }
 
