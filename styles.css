@@ -570,6 +570,33 @@ a:hover {
 }
 
 
+/*
+ * Angel statue (angel.js): a rotating ASCII figure fixed at the right edge.
+ * Decorative only, so it appears only where it fits beside the 60rem content
+ * column without covering it: from 90rem (1440px), the owner's choice. At
+ * 0.5rem a 44-column frame is about 13rem wide, inside the 15rem gutter.
+ */
+.angel {
+  display: none;
+}
+
+@media (min-width: 90rem) {
+  .angel:not([hidden]) {
+    position: fixed;
+    inset-block-start: 50%;
+    inset-inline-end: var(--space-4);
+    display: block;
+    margin: 0;
+    font-family: var(--font-family-mono);
+    font-size: 0.5rem;
+    line-height: 1;
+    color: var(--color-text-muted);
+    pointer-events: none;
+    user-select: none;
+    transform: translateY(-50%);
+  }
+}
+
 /* 5. Utilities ------------------------------------------------------------- */
 
 .visually-hidden {
@@ -638,6 +665,7 @@ a:hover {
 
   .site-header,
   .skip-link,
+  .angel,
   .toggle-button {
     display: none;
   }

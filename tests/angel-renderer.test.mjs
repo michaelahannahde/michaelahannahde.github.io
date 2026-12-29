@@ -1,0 +1,92 @@
+/**
+ * Unit tests for angel-renderer.js. Run with: node --test (on Node 22 a folder argument fails)
+ * Uses only Node's built-in test runner, so the project stays dependency-free.
+ */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { renderAngel, statueDistance } from "../angel-renderer.js";
+
+const COLS = 44;
+const ROWS = 52;
+const QUARTER_TURN = Math.PI / 2;
+const FULL_TURN = 2 * Math.PI;
+/**
+ * A browser "long task" starts at 50 ms. The budget is that limit, not a tight
+ * target, so a slower machine does not make the test flaky.
+ */
+const FRAME_BUDGET_MS = 50;
+
+function frame(angle, denseIsBright = true) {
+  return renderAngel({ angle, cols: COLS, rows: ROWS, denseIsBright });
+}
+
+function filledMask(text) {
+  return text.split("\n").map((line) => [...line].map((ch) => ch !== " "));
+}
+
+test("returns exactly rows lines of cols characters", () => {
+  const lines = frame(0).split("\n");
+
+  assert.equal(lines.length, ROWS);
+  for (const line of lines) {
+    assert.equal(line.length, COLS);
+  }
+});
+
+test("draws a figure with empty space around it", () => {
+  const cells = filledMask(frame(0)).flat();
+
+  const filled = cells.filter(Boolean).length;
+
+  assert.ok(filled > cells.length * 0.15, `only ${filled} cells drawn`);
+  assert.ok(
+    filled < cells.length * 0.6,
+    `${filled} cells drawn, no background`,
+  );
+  assert.equal(frame(0).split("\n")[0].trim(), "", "top line should be empty");
+});
+
+test("is deterministic for the same angle", () => {
+  assert.equal(frame(1.234), frame(1.234));
+});
+
+test("rotation changes the picture", () => {
+  assert.notEqual(frame(0), frame(QUARTER_TURN));
+});
+
+test("facing the viewer, the silhouette is left-right symmetric", () => {
+  for (const row of filledMask(frame(0))) {
+    assert.deepEqual(row, [...row].reverse());
+  }
+});
+
+test("a full turn returns to the starting silhouette", () => {
+  assert.deepEqual(filledMask(frame(FULL_TURN)), filledMask(frame(0)));
+});
+
+test("light-on-dark and dark-on-light ramps share the silhouette", () => {
+  const lightOnDark = frame(0.7, true);
+  const darkOnLight = frame(0.7, false);
+
+  assert.deepEqual(filledMask(lightOnDark), filledMask(darkOnLight));
+  assert.notEqual(lightOnDark, darkOnLight);
+});
+
+test("distance field is negative inside the statue and positive outside", () => {
+  assert.ok(statueDistance(0, 0, 0) < 0, "body centre should be inside");
+  assert.ok(statueDistance(0, 0.56, 0) < 0, "head should be inside");
+  assert.ok(statueDistance(2, 0, 0) > 0, "far point should be outside");
+});
+
+test("each frame renders within a browser long-task budget", () => {
+  frame(0); // warm up the JIT so the first measurement is representative
+
+  for (let step = 0; step < 8; step += 1) {
+    const start = performance.now();
+    frame(step * 0.4);
+    const elapsed = performance.now() - start;
+
+    assert.ok(elapsed < FRAME_BUDGET_MS, `frame took ${elapsed.toFixed(1)} ms`);
+  }
+});

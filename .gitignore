@@ -7,3 +7,9 @@
 
 # Personal planning notes, kept out of the public repo
 PLANNING.md
+
+# Harness notes (learnings, drafts): they name the author and local paths
+.harness/
+
+# Python bytecode from running the check scripts
+__pycache__/

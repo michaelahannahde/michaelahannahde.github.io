@@ -14,9 +14,13 @@ It is hosted on GitHub Pages.
 | `index.html`            | The whole page. Every `[text in brackets]` is a placeholder. |
 | `styles.css`            | All styles: colour tokens, layout, components, print.        |
 | `main.js`               | Optional theme toggle. The page works fully without it.      |
+| `angel.js`              | Rotating ASCII angel at the right edge (wide screens only).  |
+| `angel-renderer.js`     | Draws one angel frame as text; no browser code, so testable. |
+| `tests/`                | Unit tests for the renderer (`node --test`).                 |
 | `assets/favicon.svg`    | Tab icon.                                                    |
 | `assets/cv.pdf`         | Your CV. **Not added yet**: put your PDF here.               |
 | `scripts/check_site.py` | Static checks (structure, CSP, links, placeholders).         |
+| `scripts/check_angel.py`| Browser checks for the angel (needs Playwright and Chrome).  |
 | `.nojekyll`             | Tells GitHub Pages to serve the files as they are.           |
 
 ## Preview locally
@@ -26,7 +30,8 @@ python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Then open <http://127.0.0.1:8000>. Opening `index.html` directly from the file
-system also works.
+system also works, but without the angel statue: browsers do not load module
+scripts from `file://`.
 
 ## Fill in your content
 
@@ -44,9 +49,17 @@ system also works.
 python3 scripts/check_site.py            # while editing: placeholders are warnings
 python3 scripts/check_site.py --publish  # before deploying: must end with 0 errors
 node --check main.js                     # JavaScript syntax, if Node.js is installed
+node --test                              # renderer unit tests (Node 22: no folder argument)
+python3 scripts/check_angel.py           # angel in a real browser (optional, see below)
 ```
 
-The script needs only Python 3. It checks:
+`scripts/check_angel.py` is optional and for development only: it needs
+Playwright for Python (`pip install playwright`) and Google Chrome. It serves
+the site on 127.0.0.1 itself and checks that the angel shows only from 1440 px,
+turns with scrolling, follows the theme, stays still under reduced motion, and
+causes no long tasks. Nothing it uses is shipped with the site.
+
+`check_site.py` needs only Python 3. It checks:
 
 - `lang`, one `<h1>`, no skipped heading levels, `alt` on images
 - nothing the Content-Security-Policy would block: no inline scripts or styles,
@@ -72,7 +85,7 @@ Not covered by the script, so check by hand in a browser before deploying:
    **Enforce HTTPS** turned on.
 
 Everything in the repository is public, including this README. Keep private
-notes out of it: `PLANNING.md` is git-ignored for that reason.
+notes out of it: `PLANNING.md` and `.harness/` are git-ignored for that reason.
 
 ## Design decisions
 
@@ -83,7 +96,8 @@ notes out of it: `PLANNING.md` is git-ignored for that reason.
 | Third parties  | None: no analytics, no web fonts, no CDN scripts. Fonts are the system's own monospace and sans-serif fonts.                                                                                                                                                                                                                                                                                 |
 | Theme          | Colours are defined once with CSS `light-dark()`. The page follows the system theme; the toggle in `main.js` overrides it and remembers the choice in `localStorage`. Printing always uses light colours.                                                                                                                                                                                    |
 | CRT effect     | Pure CSS: scanlines, an RGB phosphor mask and a vignette in fixed `body::before`/`::after` layers that ignore the pointer, plus glow on headings and accent text. Body text gets no glow and nothing is animated, so long reading stays comfortable. On by default (the owner's decision); the "CRT effect" button turns it off and `main.js` remembers that. Off for `prefers-contrast: more`, forced colours and print. Its strength is capped so all text keeps 4.5:1 contrast. |
-| JavaScript     | A classic script in `<head>` instead of an ES module, so a saved theme applies before the page renders (modules are always deferred).                                                                                                                                                                                                                                                        |
+| Angel statue   | A 3D statue (pedestal, robe, praying arms, wings, halo) described by signed distance functions and ray-marched to ASCII in `angel-renderer.js`, like the classic spinning ASCII donut. It turns once from the top of the page to the bottom. Right edge, fixed, only from 1440px wide (the owner's choice). The first frame and all 72 frames are rendered in idle time, never during page load, so scrolling only looks them up. Still frame under `prefers-reduced-motion: reduce`; nothing is rendered while it is hidden; `aria-hidden`; hidden without JavaScript and in print. |
+| JavaScript     | `main.js` is a classic script in `<head>` instead of an ES module, so a saved theme applies before the page renders (modules are always deferred). `angel.js` is an ES module: it is decoration and can wait until after render. |
 | CSS            | One file, BEM class names, mobile first with breakpoints at 768px and 992px. Motion (smooth scrolling, button transition) only under `prefers-reduced-motion: no-preference`. The header is not sticky, because it wraps to several rows and would cover headings after an in-page jump.                                                                                                                                                                                                                                                                             |
 | Content        | Placeholders only. No personal facts are invented; the owner fills them in.                                                                                                                                                                                                                                                                                                                  |
 | Data and APIs  | Not applicable: the site stores nothing and calls no API.                                                                                                                                                                                                                                                                                                                                    |
