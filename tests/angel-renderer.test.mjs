@@ -1,14 +1,15 @@
 /**
- * Unit tests for angel-renderer.js. Run with: node --test (on Node 22 a folder argument fails)
+ * Unit tests for angel-renderer.js and the baked front view. Run with: node --test (on Node 22 a folder argument fails)
  * Uses only Node's built-in test runner, so the project stays dependency-free.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { CHAR_ASPECT, COLS, FRAME_COUNT, FRONT_ANGLE, ROWS } from "../angel-config.js";
+import { FRONT_VIEW } from "../angel-front.js";
 import { renderAngel, statueDistance } from "../angel-renderer.js";
 
-const COLS = 44;
-const ROWS = 52;
 const QUARTER_TURN = Math.PI / 2;
 const FULL_TURN = 2 * Math.PI;
 /**
@@ -89,4 +90,21 @@ test("each frame renders within a browser long-task budget", () => {
 
     assert.ok(elapsed < FRAME_BUDGET_MS, `frame took ${elapsed.toFixed(1)} ms`);
   }
+});
+
+test("baked front view matches the renderer (else: node scripts/bake-angel-front.mjs)", () => {
+  assert.equal(FRONT_VIEW.dark, frame(FRONT_ANGLE, true));
+  assert.equal(FRONT_VIEW.light, frame(FRONT_ANGLE, false));
+});
+
+test("front angle is a whole number of frame steps", () => {
+  const steps = (FRONT_ANGLE / FULL_TURN) * FRAME_COUNT;
+  assert.ok(Math.abs(steps - Math.round(steps)) < 1e-9, `FRONT_ANGLE is ${steps} frame steps`);
+});
+
+test("styles.css frame width matches COLS x CHAR_ASPECT", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const declared = css.match(/--angel-frame-em:\s*([\d.]+)/);
+  assert.ok(declared, "--angel-frame-em not found in styles.css");
+  assert.ok(Math.abs(Number(declared[1]) - COLS * CHAR_ASPECT) < 1e-9, `${declared[1]} != ${COLS * CHAR_ASPECT}`);
 });

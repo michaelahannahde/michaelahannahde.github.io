@@ -571,28 +571,54 @@ a:hover {
 
 
 /*
- * Angel statue (angel.js): a rotating ASCII figure fixed at the right edge.
- * Decorative only, so it appears only where it fits beside the 60rem content
- * column without covering it: from 90rem (1440px), the owner's choice. At
- * 0.5rem a 44-column frame is about 13rem wide, inside the 15rem gutter.
+ * Angel statue (angel.js): a decorative ASCII figure, aria-hidden.
+ *
+ * Narrow screens: one still front view in the footer (--angel-motion: none).
+ *
+ * Wide screens (from 75rem, 1200px, the owner's choice): fixed in the right
+ * margin and turning with the scroll. Its font size is worked out from the
+ * margin so the 44-column frame always fits: margin = (100vw - content) / 2,
+ * minus one --space-4 inset and one --space-4 as scrollbar allowance, divided
+ * by --angel-frame-em (44 columns x 0.6em per character). Capped at 0.5rem.
+ * It sits at z-index -1, behind the text and the cards, so even a browser
+ * minimum font size that enlarges it cannot cover content.
  */
 .angel {
+  --angel-motion: none;
+  /* Frame width in em: COLS x CHAR_ASPECT from angel-config.js (unit-tested). */
+  --angel-frame-em: 26.4;
   display: none;
+  inline-size: max-content;
+  margin: 0 auto var(--space-6);
+  font-family: var(--font-family-mono);
+  font-size: 0.3125rem; /* 5px: the frame is about 132px wide, fits 320px */
+  line-height: 1;
+  color: var(--color-text-muted);
+  text-align: start;
+  pointer-events: none;
+  user-select: none;
 }
 
-@media (min-width: 90rem) {
+/* Screens only: in print the angel stays hidden (see the print rules). */
+@media screen {
   .angel:not([hidden]) {
+    display: block;
+  }
+}
+
+@media (min-width: 75rem) {
+  .angel {
+    --angel-motion: auto;
     position: fixed;
     inset-block-start: 50%;
     inset-inline-end: var(--space-4);
-    display: block;
+    z-index: -1;
     margin: 0;
-    font-family: var(--font-family-mono);
-    font-size: 0.5rem;
-    line-height: 1;
-    color: var(--color-text-muted);
-    pointer-events: none;
-    user-select: none;
+    font-size: min(
+      0.5rem,
+      ((100vw - var(--content-width)) / 2 - 2 * var(--space-4)) /
+        var(--angel-frame-em)
+    );
     transform: translateY(-50%);
   }
 }

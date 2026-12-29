@@ -22,11 +22,11 @@
  * nothing.
  */
 
+import { CHAR_ASPECT } from "./angel-config.js";
+
 /** Characters from empty to densest. Index 0 is used only for misses. */
 const RAMP = " .:-=+*#%@";
 
-/** A character cell is about 0.6 times as wide as it is tall (line-height 1). */
-const CHAR_ASPECT = 0.6;
 
 /** World units visible from the bottom to the top of the picture. */
 const VIEW_HEIGHT = 2.3;

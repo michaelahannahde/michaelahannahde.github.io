@@ -14,13 +14,17 @@ It is hosted on GitHub Pages.
 | `index.html`            | The whole page. Every `[text in brackets]` is a placeholder. |
 | `styles.css`            | All styles: colour tokens, layout, components, print.        |
 | `main.js`               | Optional theme toggle. The page works fully without it.      |
-| `angel.js`              | Rotating ASCII angel at the right edge (wide screens only).  |
+| `angel.js`              | ASCII angel: turning in the right margin, still in the footer. |
 | `angel-renderer.js`     | Draws one angel frame as text; no browser code, so testable. |
-| `tests/`                | Unit tests for the renderer (`node --test`).                 |
+| `angel-config.js`       | Angel frame size, shared by the page, generator and tests.   |
+| `angel-front.js`        | The front view, pre-rendered. Generated: do not edit.        |
+| `tests/`                | Unit tests for the renderer and front view (`node --test`).  |
 | `assets/favicon.svg`    | Tab icon.                                                    |
 | `assets/cv.pdf`         | Your CV. **Not added yet**: put your PDF here.               |
 | `scripts/check_site.py` | Static checks (structure, CSP, links, placeholders).         |
 | `scripts/check_angel.py`| Browser checks for the angel (needs Playwright and Chrome).  |
+| `scripts/png_diff.py`   | Screenshot pixel comparison used by `check_angel.py`.        |
+| `scripts/bake-angel-front.mjs` | Regenerates `angel-front.js` after renderer changes.  |
 | `.nojekyll`             | Tells GitHub Pages to serve the files as they are.           |
 
 ## Preview locally
@@ -55,9 +59,14 @@ python3 scripts/check_angel.py           # angel in a real browser (optional, se
 
 `scripts/check_angel.py` is optional and for development only: it needs
 Playwright for Python (`pip install playwright`) and Google Chrome. It serves
-the site on 127.0.0.1 itself and checks that the angel shows only from 1440 px,
-turns with scrolling, follows the theme, stays still under reduced motion, and
-causes no long tasks. Nothing it uses is shipped with the site.
+the site on 127.0.0.1 itself and checks that the angel turns in the margin
+from 1200 px and is visible there, sits still in the footer below that (also
+at phone CPU speed), follows the theme, stays still under reduced motion, stays
+behind the content, and causes no long tasks. Nothing it uses is shipped with
+the site.
+
+After changing `angel-renderer.js`, run `node scripts/bake-angel-front.mjs` to
+regenerate the pre-rendered front view; `node --test` fails until you do.
 
 `check_site.py` needs only Python 3. It checks:
 
@@ -96,7 +105,7 @@ notes out of it: `PLANNING.md` and `.harness/` are git-ignored for that reason.
 | Third parties  | None: no analytics, no web fonts, no CDN scripts. Fonts are the system's own monospace and sans-serif fonts.                                                                                                                                                                                                                                                                                 |
 | Theme          | Colours are defined once with CSS `light-dark()`. The page follows the system theme; the toggle in `main.js` overrides it and remembers the choice in `localStorage`. Printing always uses light colours.                                                                                                                                                                                    |
 | CRT effect     | Pure CSS: scanlines, an RGB phosphor mask and a vignette in fixed `body::before`/`::after` layers that ignore the pointer, plus glow on headings and accent text. Body text gets no glow and nothing is animated, so long reading stays comfortable. On by default (the owner's decision); the "CRT effect" button turns it off and `main.js` remembers that. Off for `prefers-contrast: more`, forced colours and print. Its strength is capped so all text keeps 4.5:1 contrast. |
-| Angel statue   | A 3D statue (pedestal, robe, praying arms, wings, halo) described by signed distance functions and ray-marched to ASCII in `angel-renderer.js`, like the classic spinning ASCII donut. It turns once from the top of the page to the bottom. Right edge, fixed, only from 1440px wide (the owner's choice). The first frame and all 72 frames are rendered in idle time, never during page load, so scrolling only looks them up. Still frame under `prefers-reduced-motion: reduce`; nothing is rendered while it is hidden; `aria-hidden`; hidden without JavaScript and in print. |
+| Angel statue   | A 3D statue (pedestal, robe, praying arms, wings, halo) described by signed distance functions and ray-marched to ASCII in `angel-renderer.js`, like the classic spinning ASCII donut. From 1200px wide (the owner's choice; replaces the earlier 1440px decision) it sits fixed in the right margin and turns once from the top of the page to the bottom; its size follows the margin, so it shrinks to fit near 1200px. Below 1200px (the owner's choice) it is one still front view in the footer. All 72 frames are rendered in idle time, never during page load, so scrolling only looks them up; the front view ships pre-rendered (`angel-front.js`), so phones render nothing. It sits behind the content (`z-index: -1`), so a browser minimum font size that enlarges it puts it behind the text, not over it; that case is accepted. Front view under `prefers-reduced-motion: reduce`; `aria-hidden`; hidden without JavaScript and in print. |
 | JavaScript     | `main.js` is a classic script in `<head>` instead of an ES module, so a saved theme applies before the page renders (modules are always deferred). `angel.js` is an ES module: it is decoration and can wait until after render. |
 | CSS            | One file, BEM class names, mobile first with breakpoints at 768px and 992px. Motion (smooth scrolling, button transition) only under `prefers-reduced-motion: no-preference`. The header is not sticky, because it wraps to several rows and would cover headings after an in-page jump.                                                                                                                                                                                                                                                                             |
 | Content        | Placeholders only. No personal facts are invented; the owner fills them in.                                                                                                                                                                                                                                                                                                                  |

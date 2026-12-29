@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
 """Browser checks for the ASCII angel statue (angel.js, angel-renderer.js).
 
-Why this exists: the renderer has Node unit tests, but whether the statue
-shows only where it should, turns with scrolling, follows the theme and
-costs nothing when hidden can only be seen in a real browser.
+Why this exists: the renderer has Node unit tests, but where the statue
+shows, whether it turns with scrolling, follows the theme and stays out of
+the reader's way can only be seen in a real browser.
 
 Prerequisite (dev only, never shipped with the site): Playwright for Python
 and a local Google Chrome.
     pip install playwright
 
 The script serves the site itself on 127.0.0.1 and checks:
-  - 1440 px: visible, fixed, aria-hidden, ignores the pointer, no overlap
-    with the content, no horizontal overflow; the frame changes with scroll
-    and a full scroll gives a full turn
+  - margin layout (1440, 1280 and 1200 px, both themes, CRT on and off):
+    fixed, behind the content,
+    aria-hidden, ignores the pointer, no overlap with the content, no
+    horizontal overflow, actually visible (pixels change without it); at
+    1440 the frame turns with scroll and a full scroll gives a full turn
   - theme switch: same silhouette, different characters (the ramp flips)
-  - 1280 px and 320 px: hidden and nothing rendered
+  - footer layout (1199, 768, 390 and 320 px; 390 also light): in the
+    footer, one still front view that ignores scrolling, visible, no
+    overflow, theme switch flips the ramp; phone widths run with the CPU
+    slowed down to phone speed
+  - an angel enlarged by a browser minimum font size stays behind the cards
+  - printed pages: the angel is hidden
   - reduced motion: one still frame
   - without requestIdleCallback: the setTimeout fallback still renders
   - everywhere: no long tasks after load, no CSP violations, no console errors
@@ -39,11 +46,22 @@ try:
 except ImportError:
     sys.exit("check_angel.py needs Playwright for Python: pip install playwright (and Google Chrome)")
 
+from png_diff import changed_pixels
+
 SITE_ROOT = Path(__file__).resolve().parent.parent
 HOST = "127.0.0.1"
 VIEWPORT_HEIGHT = 900
-SHOWN_WIDTH = 1440
-HIDDEN_WIDTHS = (1280, 320)
+MARGIN_WIDTHS = (1440, 1280, 1200)
+SHOWN_WIDTH = MARGIN_WIDTHS[0]  # the turn and theme checks run at the widest margin
+FOOTER_WIDTHS = (1199, 768, 390, 320)
+PHONE_WIDTHS = (390, 320)
+PHONE_CPU_SLOWDOWN = 4  # a mid-range phone is roughly four times slower
+ENLARGED_FONT = "12px"  # a common browser minimum font size
+# Turns the CRT effect off the way the toggle does (main.js reads this key).
+CRT_OFF = "localStorage.setItem('micha-web-crt', 'off');"
+# Compared area starts this far inside the card: its rounded corners let the page
+# background (and so the angel) show through, by design.
+CARD_EDGE_PX = 12
 EXPECTED_ROWS = 52
 SETTLE_MS = 300
 SCROLL_SETTLE_MS = 120
@@ -51,7 +69,8 @@ PRERENDER_WAIT_MS = 2500
 SCROLL_STEPS = 40
 ANGEL = "document.querySelector('.angel')"
 ANGEL_TEXT = f"{ANGEL}.textContent"
-ANGEL_VISIBLE = f"{ANGEL}.getClientRects().length > 0"
+ANGEL_BOX = f"{ANGEL}.getBoundingClientRect().toJSON()"
+CONTENT_BOX = "document.querySelector('.page').getBoundingClientRect().toJSON()"
 PAGE_WIDTH = "document.documentElement.scrollWidth"
 FIRST_FRAME_DRAWN = f"{ANGEL_TEXT} !== ''"
 FIRST_FRAME_POLLS = 50
@@ -106,9 +125,14 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 def scroll_to(page: Page, fraction: float) -> None:
-    """Scroll to a fraction of the page's scroll height and let it settle."""
+    """Scroll to a fraction of the page's scroll height and let it settle.
+
+    Instant, not the page's smooth scrolling, so measurements and screenshots
+    never catch the page mid-scroll.
+    """
     page.evaluate(
-        f"window.scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * {fraction})"
+        "window.scrollTo({ top: (document.documentElement.scrollHeight - innerHeight)"
+        f" * {fraction}, behavior: 'instant' }})"
     )
     page.wait_for_timeout(SCROLL_SETTLE_MS)
 
@@ -116,7 +140,8 @@ def scroll_to(page: Page, fraction: float) -> None:
 def open_page(browser: Browser, url: str, options: dict[str, object]) -> tuple[Page, list[str]]:
     """Open the site with the given viewport width and media settings.
 
-    options: width (int), and optionally scheme, motion, init (extra script).
+    options: width (int), and optionally scheme, motion, init (extra script),
+    slowdown (CPU throttling rate, 1 = full speed).
     Returns the page and a list that fills with console and page errors.
     """
     page = browser.new_page(
@@ -124,6 +149,9 @@ def open_page(browser: Browser, url: str, options: dict[str, object]) -> tuple[P
         color_scheme=options.get("scheme", "dark"),
         reduced_motion=options.get("motion", "no-preference"),
     )
+    slowdown = options.get("slowdown", 1)
+    if slowdown != 1:
+        page.context.new_cdp_session(page).send("Emulation.setCPUThrottlingRate", {"rate": slowdown})
     errors: list[str] = []
     page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -145,6 +173,21 @@ def wait_for_first_frame(page: Page) -> str:
     return ""
 
 
+def angel_shows(page: Page) -> bool:
+    """True when hiding the angel changes the pixels inside its box.
+
+    Proves the angel is painted where people can see it, not covered by a
+    background at z-index -1.
+    """
+    box = page.evaluate(ANGEL_BOX)
+    clip = {"x": box["x"], "y": box["y"], "width": box["width"], "height": box["height"]}
+    with_angel = page.screenshot(clip=clip)
+    page.evaluate(f"{ANGEL}.style.visibility = 'hidden'")
+    without_angel = page.screenshot(clip=clip)
+    page.evaluate(f"{ANGEL}.style.visibility = ''")
+    return changed_pixels(with_angel, without_angel) > 0
+
+
 def check_quiet(report: Report, page: Page, errors: list[str], label: str) -> None:
     """Check that the page had no long tasks, CSP violations or errors."""
     # Long tasks that start before the load event also occur with angel.js
@@ -161,8 +204,8 @@ def check_quiet(report: Report, page: Page, errors: list[str], label: str) -> No
     report.check(f"{label}: no errors", errors == [], errors)
 
 
-def check_shown(report: Report, browser: Browser, url: str) -> None:
-    """At 1440 px: placement, rotation with scroll, full turn, theme switch."""
+def check_margin_turns(report: Report, browser: Browser, url: str) -> None:
+    """At 1440 px: rotation with scroll, full turn, theme switch."""
     page, errors = open_page(browser, url, {"width": SHOWN_WIDTH})
     scroll_to(page, 0.3)  # straight after load, before the frame cache is full
     page.wait_for_timeout(PRERENDER_WAIT_MS)
@@ -175,20 +218,9 @@ def check_shown(report: Report, browser: Browser, url: str) -> None:
     scroll_to(page, 0.5)
     page.wait_for_timeout(SETTLE_MS)
     middle = page.evaluate(ANGEL_TEXT)
-
-    report.check("1440: visible", page.evaluate(ANGEL_VISIBLE))
     report.check("1440: full frame", len(top.splitlines()) == EXPECTED_ROWS, len(top.splitlines()))
     report.check("1440: frame turns with scroll", top != middle)
     report.check("1440: full scroll is a full turn", bottom == top)
-    angel = page.evaluate(f"{ANGEL}.getBoundingClientRect().toJSON()")
-    content = page.evaluate("document.querySelector('.page').getBoundingClientRect().toJSON()")
-    report.check("1440: no overlap with content", angel["left"] >= content["right"], (angel["left"], content["right"]))
-    traits = page.evaluate(
-        f"(() => {{ const el = {ANGEL}; const s = getComputedStyle(el);"
-        " return [s.position, s.pointerEvents, el.getAttribute('aria-hidden')]; })()"
-    )
-    report.check("1440: fixed, no pointer, aria-hidden", traits == ["fixed", "none", "true"], traits)
-    report.check("1440: no horizontal overflow", page.evaluate(PAGE_WIDTH) == SHOWN_WIDTH)
 
     # The header is not sticky: a real click would scroll it into view and
     # change the angle, so compare at the top and click through the DOM.
@@ -204,16 +236,100 @@ def check_shown(report: Report, browser: Browser, url: str) -> None:
     page.close()
 
 
-def check_hidden(report: Report, browser: Browser, url: str) -> None:
-    """Below 1440 px: hidden, nothing rendered, no overflow."""
-    for width in HIDDEN_WIDTHS:
-        page, errors = open_page(browser, url, {"width": width})
-        scroll_to(page, 0.5)
+def check_margin_placement(report: Report, browser: Browser, url: str) -> None:
+    """Margin widths, both themes, CRT on and off: fixed, behind, visible, beside the content."""
+    cases = [(width, scheme, "") for width in MARGIN_WIDTHS for scheme in ("dark", "light")]
+    cases.append((MARGIN_WIDTHS[-1], "dark", CRT_OFF))
+    for width, scheme, init in cases:
+        label = f"{width} {scheme}" + (" CRT off" if init else "")
+        page, errors = open_page(browser, url, {"width": width, "scheme": scheme, "init": init})
+        wait_for_first_frame(page)
+        if init:
+            report.check(f"{label}: CRT effect is off", page.evaluate("document.documentElement.dataset.crt") == "off")
+        angel = page.evaluate(ANGEL_BOX)
+        content = page.evaluate(CONTENT_BOX)
+        traits = page.evaluate(
+            f"(() => {{ const el = {ANGEL}; const s = getComputedStyle(el);"
+            " return [s.position, s.zIndex, s.pointerEvents, el.getAttribute('aria-hidden')]; })()"
+        )
+        report.check(f"{label}: fixed, behind, no pointer, aria-hidden", traits == ["fixed", "-1", "none", "true"], traits)
+        report.check(f"{label}: no overlap with content", angel["left"] >= content["right"], (round(angel["left"]), round(content["right"])))
+        report.check(f"{label}: no horizontal overflow", page.evaluate(PAGE_WIDTH) == width)
+        # Long tasks first: the screenshots below are the test's own work.
+        check_quiet(report, page, errors, label)
+        report.check(f"{label}: visible", angel_shows(page), f"font {page.evaluate(f'getComputedStyle({ANGEL}).fontSize')}")
+        page.close()
+
+
+def check_footer(report: Report, browser: Browser, url: str) -> None:
+    """Narrow widths: one still front view in the footer, visible in both themes."""
+    cases = [(width, "dark") for width in FOOTER_WIDTHS] + [(PHONE_WIDTHS[0], "light")]
+    for width, scheme in cases:
+        slowdown = PHONE_CPU_SLOWDOWN if width in PHONE_WIDTHS else 1
+        label = f"{width} {scheme}" + (f" (CPU /{slowdown})" if slowdown != 1 else "")
+        page, errors = open_page(browser, url, {"width": width, "scheme": scheme, "slowdown": slowdown})
+        first = wait_for_first_frame(page)
+        place = page.evaluate(
+            f"(() => {{ const el = {ANGEL}; return [Boolean(el.closest('.site-footer')),"
+            " getComputedStyle(el).position]; })()"
+        )
+        report.check(f"{label}: in the footer, in flow", place == [True, "static"], place)
+        report.check(f"{label}: frame drawn", len(first.splitlines()) == EXPECTED_ROWS, len(first.splitlines()))
+        report.check(f"{label}: front view (left-right symmetric)", silhouette(first) == [row[::-1] for row in silhouette(first)])
+        scroll_to(page, 1)
         page.wait_for_timeout(SETTLE_MS)
-        report.check(f"{width}: hidden", not page.evaluate(ANGEL_VISIBLE))
-        report.check(f"{width}: nothing rendered", page.evaluate(ANGEL_TEXT) == "")
-        report.check(f"{width}: no horizontal overflow", page.evaluate(PAGE_WIDTH) == width)
-        check_quiet(report, page, errors, str(width))
+        report.check(f"{label}: still on scroll", page.evaluate(ANGEL_TEXT) == first)
+        report.check(f"{label}: no horizontal overflow", page.evaluate(PAGE_WIDTH) == width)
+        check_quiet(report, page, errors, label)  # before the screenshots, as above
+        report.check(f"{label}: visible", angel_shows(page), f"font {page.evaluate(f'getComputedStyle({ANGEL}).fontSize')}")
+        if width == PHONE_WIDTHS[0]:
+            page.evaluate("document.querySelector('.theme-toggle').click()")
+            page.wait_for_timeout(SETTLE_MS)
+            switched = page.evaluate(ANGEL_TEXT)
+            report.check(f"{label}: theme switch keeps the silhouette", silhouette(switched) == silhouette(first))
+            report.check(f"{label}: theme switch flips the ramp", changed_cells(first, switched) > 0, f"{changed_cells(first, switched)} cells changed")
+        page.close()
+
+
+def check_enlarged(report: Report, browser: Browser, url: str) -> None:
+    """A browser minimum font size enlarges the margin angel: it must stay behind.
+
+    Cards have their own background, so where the enlarged angel overlaps a
+    card the card must look exactly the same with and without the angel. The
+    right-most card of the first grid is the one nearest the margin.
+    """
+    page, errors = open_page(browser, url, {"width": MARGIN_WIDTHS[-1]})
+    wait_for_first_frame(page)
+    page.evaluate(f"{ANGEL}.style.fontSize = '{ENLARGED_FONT}'")
+    page.evaluate("document.querySelector('.card-grid .card:last-child').scrollIntoView({ block: 'center', behavior: 'instant' })")
+    page.wait_for_timeout(SETTLE_MS)
+    overlap = page.evaluate(
+        f"(() => {{ const a = {ANGEL}.getBoundingClientRect(); const c = document.querySelector('.card-grid .card:last-child').getBoundingClientRect();"
+        f" const inset = {CARD_EDGE_PX};"
+        " const x = Math.max(a.left, c.left + inset), y = Math.max(a.top, c.top + inset);"
+        " const w = Math.min(a.right, c.right - inset) - x, h = Math.min(a.bottom, c.bottom - inset) - y;"
+        " return w > 0 && h > 0 ? { x, y, width: w, height: h } : null; })()"
+    )
+    if overlap is None:
+        report.check("enlarged angel: overlaps a card to test", False, "no overlap; test setup is wrong")
+    else:
+        with_angel = page.screenshot(clip=overlap)
+        page.evaluate(f"{ANGEL}.style.visibility = 'hidden'")
+        without_angel = page.screenshot(clip=overlap)
+        changed = changed_pixels(with_angel, without_angel)
+        report.check("enlarged angel: stays behind the cards", changed == 0, f"{changed} pixels changed")
+    check_quiet(report, page, errors, "enlarged angel")
+    page.close()
+
+
+def check_print(report: Report, browser: Browser, url: str) -> None:
+    """Printed pages never show the angel, at a margin width and a footer width."""
+    for width in (SHOWN_WIDTH, PHONE_WIDTHS[0]):
+        page, _errors = open_page(browser, url, {"width": width})
+        wait_for_first_frame(page)
+        page.emulate_media(media="print")
+        display = page.evaluate(f"getComputedStyle({ANGEL}).display")
+        report.check(f"print at {width}: angel hidden", display == "none", display)
         page.close()
 
 
@@ -249,8 +365,11 @@ def main() -> int:
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel="chrome")
-            check_shown(report, browser, url)
-            check_hidden(report, browser, url)
+            check_margin_turns(report, browser, url)
+            check_margin_placement(report, browser, url)
+            check_footer(report, browser, url)
+            check_enlarged(report, browser, url)
+            check_print(report, browser, url)
             check_reduced_motion(report, browser, url)
             check_idle_fallback(report, browser, url)
             browser.close()
