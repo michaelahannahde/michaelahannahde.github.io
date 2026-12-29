@@ -15,3 +15,10 @@ export const FRAME_COUNT = 72;
  * of frame steps (2 pi / FRAME_COUNT); a unit test checks it.
  */
 export const FRONT_ANGLE = 0;
+/**
+ * Longest stretch, in milliseconds, that angel.js renders in one idle task
+ * before yielding. Far below the 50 ms long-task limit, so even a machine
+ * several times slower than the one it was measured on stays under it; one
+ * row takes well under this (unit-tested).
+ */
+export const SLICE_BUDGET_MS = 8;

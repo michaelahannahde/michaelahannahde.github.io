@@ -69,7 +69,20 @@ const SIN_HALO_TILT = Math.sin(HALO_TILT);
  *   statue reads correctly as dark text on a light background.
  * @returns {string} rows lines of exactly cols characters, joined by "\n"
  */
-export function renderAngel({ angle, cols, rows, denseIsBright }) {
+export function renderAngel(options) {
+  return renderAngelRows({ ...options, firstRow: 0, endRow: options.rows }).join("\n");
+}
+
+/**
+ * Renders some rows of the statue, so a caller can spread one frame over
+ * several short tasks (angel.js renders in idle-time slices). Joining the
+ * slices of all rows gives exactly renderAngel's frame.
+ * @param {object} options the options of renderAngel, plus:
+ * @param {number} options.firstRow first row to render, from 0 at the top
+ * @param {number} options.endRow row after the last one to render
+ * @returns {string[]} one line of exactly cols characters per row
+ */
+export function renderAngelRows({ angle, cols, rows, denseIsBright, firstRow, endRow }) {
   const cellHeight = VIEW_HEIGHT / rows;
   const cellWidth = cellHeight * CHAR_ASPECT;
   const toObject = (v) => rotateY(v, -angle);
@@ -77,7 +90,7 @@ export function renderAngel({ angle, cols, rows, denseIsBright }) {
   const light = toObject(LIGHT_DIRECTION);
   const lines = [];
 
-  for (let row = 0; row < rows; row += 1) {
+  for (let row = firstRow; row < endRow; row += 1) {
     const y = (rows / 2 - row - 0.5) * cellHeight;
     let line = "";
     for (let col = 0; col < cols; col += 1) {
@@ -88,7 +101,7 @@ export function renderAngel({ angle, cols, rows, denseIsBright }) {
     }
     lines.push(line);
   }
-  return lines.join("\n");
+  return lines;
 }
 
 /**

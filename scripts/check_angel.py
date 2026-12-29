@@ -27,7 +27,10 @@ The script serves the site itself on 127.0.0.1 and checks:
   - printed pages: the angel is hidden
   - reduced motion: one still frame
   - without requestIdleCallback: the setTimeout fallback still renders
-  - everywhere: no long tasks after load, no CSP violations, no console errors
+  - a laptop at half speed (1440, CPU slowed 2x): every frame read while the
+    pre-render runs is whole, and the angel's work causes no long tasks
+  - everywhere: no long tasks after load that contain angel work (others are
+    printed as INFO), no CSP violations, no console errors
 
 Usage:
     python3 scripts/check_angel.py
@@ -61,6 +64,8 @@ SHORT_VIEWPORT_HEIGHT = 600
 FOOTER_WIDTHS = (1199, 768, 390, 320)
 PHONE_WIDTHS = (390, 320)
 PHONE_CPU_SLOWDOWN = 4  # a mid-range phone is roughly four times slower
+SLOW_LAPTOP_CPU_SLOWDOWN = 2  # an older laptop; one whole frame took 50-184 ms here
+SLOW_PRERENDER_WAIT_MS = 8000  # the idle pre-render takes longer at half speed
 ENLARGED_FONT = "12px"  # a common browser minimum font size
 # Compared area starts this far inside the card: its rounded corners let the page
 # background (and so the angel) show through, by design.
@@ -78,6 +83,10 @@ PAGE_WIDTH = "document.documentElement.scrollWidth"
 FIRST_FRAME_DRAWN = f"{ANGEL_TEXT} !== ''"
 FIRST_FRAME_POLLS = 50
 POLL_INTERVAL_MS = 50
+# Name of the performance measure angel.js puts around its work; mirrors
+# WORK_MEASURE in angel.js.
+WORK_MEASURE = "angel-work"
+ANGEL_WORK = f"performance.getEntriesByName('{WORK_MEASURE}').map(e => [e.startTime, e.duration])"
 # Collects long tasks and CSP violations from the first moment of the page.
 OBSERVERS = """
 window.__longtasks = [];
@@ -193,19 +202,45 @@ def angel_shows(page: Page) -> bool:
 
 
 def check_quiet(report: Report, page: Page, errors: list[str], label: str) -> None:
-    """Check that the page had no long tasks, CSP violations or errors."""
-    # Long tasks that start before the load event also occur with angel.js
-    # blocked (measured 2026-12-29), so they are reported, not failed: the
-    # angel draws nothing until the browser is idle.
+    """Check that the angel caused no long tasks, and no CSP violations or errors.
+
+    A long task after load fails only when it overlaps angel work (the
+    WORK_MEASURE entries angel.js records). Every other long task is printed
+    as an INFO line. Why: measured on 2026-12-30, long tasks at 320 px with
+    the CPU slowed 4x appeared with angel.js running and with it blocked
+    alike, and contained no angel work (that layout renders nothing), so
+    failing on them blamed the angel for browser work. Long tasks before the
+    load event are reported only: they occur with angel.js blocked
+    (2026-12-29), and the angel does nothing until the browser is idle.
+    """
     long_tasks = page.evaluate("window.__longtasks")
+    work = page.evaluate(ANGEL_WORK)
+    # Proves WORK_MEASURE still matches angel.js: with no entries, the long-task
+    # check below would pass without checking anything. Every caller shows the
+    # angel, and each draw records a measure.
+    report.check(f"{label}: angel work is measured", work != [], f"{len(work)} entries")
     load_end = page.evaluate("Math.round(performance.getEntriesByType('navigation')[0].loadEventEnd)")
     after_load = [task for task in long_tasks if task[0] >= load_end]
+    angel_tasks = [task for task in after_load if overlaps_work(task, work)]
+    report.check(f"{label}: no long tasks with angel work", angel_tasks == [], f"[start ms, duration ms] {angel_tasks}")
+    for task in after_load:
+        if task not in angel_tasks:
+            print(f"INFO  {label}: long task without angel work at {task[0]} ms, {task[1]} ms long")
     during_load = [task for task in long_tasks if task[0] < load_end]
-    report.check(f"{label}: no long tasks after load", after_load == [], f"[start ms, duration ms] {after_load}")
     if during_load:
         print(f"INFO  {label}: long tasks during page load {during_load}, load ended {load_end} ms")
     report.check(f"{label}: no CSP violations", page.evaluate("window.__csp") == [], page.evaluate("window.__csp"))
     report.check(f"{label}: no errors", errors == [], errors)
+
+
+def overlaps_work(task: list[int], work: list[list[float]]) -> bool:
+    """True when a long task [start, duration] overlaps any angel work entry.
+
+    Long-task times are rounded to whole milliseconds, so the comparison
+    allows one millisecond either side.
+    """
+    task_start, task_end = task[0] - 1, task[0] + task[1] + 1
+    return any(start < task_end and start + duration > task_start for start, duration in work)
 
 
 def check_margin_turns(report: Report, browser: Browser, url: str) -> None:
@@ -399,6 +434,25 @@ def check_idle_fallback(report: Report, browser: Browser, url: str) -> None:
     page.close()
 
 
+def check_slow_laptop(report: Report, browser: Browser, url: str) -> None:
+    """At half CPU speed the frames stay whole and the angel's work stays short."""
+    label = f"{SHOWN_WIDTH} (CPU /{SLOW_LAPTOP_CPU_SLOWDOWN})"
+    page, errors = open_page(browser, url, {"width": SHOWN_WIDTH, "slowdown": SLOW_LAPTOP_CPU_SLOWDOWN})
+    first = wait_for_first_frame(page)
+    # Read frames while the pre-render is still running: each must be whole.
+    row_counts = []
+    for step in range(SCROLL_STEPS // 4 + 1):
+        scroll_to(page, step / (SCROLL_STEPS // 4))
+        row_counts.append(len(page.evaluate(ANGEL_TEXT).splitlines()))
+    report.check(f"{label}: every frame read is whole", set(row_counts) == {EXPECTED_ROWS}, row_counts)
+    page.wait_for_timeout(SLOW_PRERENDER_WAIT_MS)
+    scroll_to(page, 0.5)
+    page.wait_for_timeout(SETTLE_MS)
+    report.check(f"{label}: frame turns", page.evaluate(ANGEL_TEXT) != first)
+    check_quiet(report, page, errors, label)
+    page.close()
+
+
 def main() -> int:
     """Run every check against a local server and return the exit code."""
     server = start_server()
@@ -415,6 +469,7 @@ def main() -> int:
             check_print(report, browser, url)
             check_reduced_motion(report, browser, url)
             check_idle_fallback(report, browser, url)
+            check_slow_laptop(report, browser, url)
             browser.close()
     finally:
         server.shutdown()
