@@ -108,3 +108,10 @@ test("styles.css frame width matches COLS x CHAR_ASPECT", () => {
   assert.ok(declared, "--angel-frame-em not found in styles.css");
   assert.ok(Math.abs(Number(declared[1]) - COLS * CHAR_ASPECT) < 1e-9, `${declared[1]} != ${COLS * CHAR_ASPECT}`);
 });
+
+test("styles.css frame height matches ROWS", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const declared = css.match(/--angel-frame-rows:\s*(\d+)/);
+  assert.ok(declared, "--angel-frame-rows not found in styles.css");
+  assert.equal(Number(declared[1]), ROWS);
+});

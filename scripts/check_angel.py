@@ -10,11 +10,14 @@ and a local Google Chrome.
     pip install playwright
 
 The script serves the site itself on 127.0.0.1 and checks:
-  - margin layout (1440, 1280 and 1200 px, both themes):
+  - margin layout (1920, 1440, 1280 and 1200 px, both themes):
     fixed, behind the content,
-    aria-hidden, ignores the pointer, no overlap with the content, no
-    horizontal overflow, actually visible (pixels change without it); at
-    1440 the frame turns with scroll and a full scroll gives a full turn
+    aria-hidden, ignores the pointer, no overlap with the content, fits the
+    window height, no horizontal overflow, actually visible (pixels change
+    without it); at 1440 the frame turns with scroll and a full scroll gives
+    a full turn
+  - angel size: at 1920 x 900 the font reaches its cap; in a short window
+    (1920 x 600) the window height limits it and the frame still fits
   - theme switch: same silhouette, different characters (the ramp flips)
   - footer layout (1199, 768, 390 and 320 px; 390 also light): in the
     footer, one still front view that ignores scrolling, visible, no
@@ -51,8 +54,10 @@ from png_diff import changed_pixels
 SITE_ROOT = Path(__file__).resolve().parent.parent
 HOST = "127.0.0.1"
 VIEWPORT_HEIGHT = 900
-MARGIN_WIDTHS = (1440, 1280, 1200)
-SHOWN_WIDTH = MARGIN_WIDTHS[0]  # the turn and theme checks run at the widest margin
+MARGIN_WIDTHS = (1920, 1440, 1280, 1200)
+WIDE_WIDTH = MARGIN_WIDTHS[0]
+SHOWN_WIDTH = 1440  # the turn and theme checks run at a common laptop width
+SHORT_VIEWPORT_HEIGHT = 600
 FOOTER_WIDTHS = (1199, 768, 390, 320)
 PHONE_WIDTHS = (390, 320)
 PHONE_CPU_SLOWDOWN = 4  # a mid-range phone is roughly four times slower
@@ -138,12 +143,13 @@ def scroll_to(page: Page, fraction: float) -> None:
 def open_page(browser: Browser, url: str, options: dict[str, object]) -> tuple[Page, list[str]]:
     """Open the site with the given viewport width and media settings.
 
-    options: width (int), and optionally scheme, motion, init (extra script),
-    slowdown (CPU throttling rate, 1 = full speed).
+    options: width (int), and optionally height (int, default
+    VIEWPORT_HEIGHT), scheme, motion, init (extra script), slowdown (CPU
+    throttling rate, 1 = full speed).
     Returns the page and a list that fills with console and page errors.
     """
     page = browser.new_page(
-        viewport={"width": options["width"], "height": VIEWPORT_HEIGHT},
+        viewport={"width": options["width"], "height": options.get("height", VIEWPORT_HEIGHT)},
         color_scheme=options.get("scheme", "dark"),
         reduced_motion=options.get("motion", "no-preference"),
     )
@@ -249,11 +255,51 @@ def check_margin_placement(report: Report, browser: Browser, url: str) -> None:
         )
         report.check(f"{label}: fixed, behind, no pointer, aria-hidden", traits == ["fixed", "-1", "none", "true"], traits)
         report.check(f"{label}: no overlap with content", angel["left"] >= content["right"], (round(angel["left"]), round(content["right"])))
+        report.check(f"{label}: fits the window height", fits_height(angel, VIEWPORT_HEIGHT), (round(angel["top"]), round(angel["bottom"])))
         report.check(f"{label}: no horizontal overflow", page.evaluate(PAGE_WIDTH) == width)
         # Long tasks first: the screenshots below are the test's own work.
         check_quiet(report, page, errors, label)
         report.check(f"{label}: visible", angel_shows(page), f"font {page.evaluate(f'getComputedStyle({ANGEL}).fontSize')}")
         page.close()
+
+
+def fits_height(box: dict[str, float], height: int) -> bool:
+    """True when the box lies fully inside a window of the given height."""
+    return box["top"] >= 0 and box["bottom"] <= height
+
+
+def angel_font_px(page: Page) -> float:
+    """The angel's computed font size in CSS pixels."""
+    return float(page.evaluate(f"parseFloat(getComputedStyle({ANGEL}).fontSize)"))
+
+
+def angel_font_max_px(page: Page) -> float:
+    """--angel-font-max from styles.css in CSS pixels, read in the page so the
+    check follows the stylesheet instead of a copy of its value."""
+    return float(page.evaluate(
+        f"parseFloat(getComputedStyle({ANGEL}).getPropertyValue('--angel-font-max'))"
+        " * parseFloat(getComputedStyle(document.documentElement).fontSize)"
+    ))
+
+
+def check_size(report: Report, browser: Browser, url: str) -> None:
+    """Wide screens get the biggest angel; a short window limits it by height."""
+    page, errors = open_page(browser, url, {"width": WIDE_WIDTH})
+    wait_for_first_frame(page)
+    font, cap = angel_font_px(page), angel_font_max_px(page)
+    report.check(f"{WIDE_WIDTH}x{VIEWPORT_HEIGHT}: font at its cap", abs(font - cap) < 0.01, f"{font}px, cap {cap}px")
+    check_quiet(report, page, errors, f"{WIDE_WIDTH}x{VIEWPORT_HEIGHT} size")
+    page.close()
+
+    label = f"{WIDE_WIDTH}x{SHORT_VIEWPORT_HEIGHT}"
+    page, errors = open_page(browser, url, {"width": WIDE_WIDTH, "height": SHORT_VIEWPORT_HEIGHT})
+    wait_for_first_frame(page)
+    font, cap = angel_font_px(page), angel_font_max_px(page)
+    angel = page.evaluate(ANGEL_BOX)
+    report.check(f"{label}: height limits the font", font < cap, f"{font}px, cap {cap}px")
+    report.check(f"{label}: fits the window height", fits_height(angel, SHORT_VIEWPORT_HEIGHT), (round(angel["top"]), round(angel["bottom"])))
+    check_quiet(report, page, errors, label)
+    page.close()
 
 
 def check_footer(report: Report, browser: Browser, url: str) -> None:
@@ -363,6 +409,7 @@ def main() -> int:
             browser = playwright.chromium.launch(channel="chrome")
             check_margin_turns(report, browser, url)
             check_margin_placement(report, browser, url)
+            check_size(report, browser, url)
             check_footer(report, browser, url)
             check_enlarged(report, browser, url)
             check_print(report, browser, url)

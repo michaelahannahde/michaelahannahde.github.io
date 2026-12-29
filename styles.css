@@ -487,10 +487,15 @@ a:hover {
  * Narrow screens: one still front view in the footer (--angel-motion: none).
  *
  * Wide screens (from 75rem, 1200px, the owner's choice): fixed in the right
- * margin and turning with the scroll. Its font size is worked out from the
- * margin so the 44-column frame always fits: margin = (100vw - content) / 2,
- * minus one --space-4 inset and one --space-4 as scrollbar allowance, divided
- * by --angel-frame-em (44 columns x 0.6em per character). Capped at 0.5rem.
+ * margin and turning with the scroll. Its font size is the smallest of three:
+ *   - --angel-font-max (0.75rem, the owner asked for a bigger angel on wide
+ *     screens), reached from about 1660px wide;
+ *   - the margin, so the 44-column frame always fits beside the content:
+ *     margin = (100vw - content) / 2, minus one --space-4 inset and one
+ *     --space-4 as scrollbar allowance, divided by --angel-frame-em
+ *     (44 columns x 0.6em per character);
+ *   - the viewport height, so the 52-row frame never runs off a short window:
+ *     (100vh - 2 x --space-8) / --angel-frame-rows.
  * It sits at z-index -1, behind the text and the cards, so even a browser
  * minimum font size that enlarges it cannot cover content.
  */
@@ -498,6 +503,9 @@ a:hover {
   --angel-motion: none;
   /* Frame width in em: COLS x CHAR_ASPECT from angel-config.js (unit-tested). */
   --angel-frame-em: 26.4;
+  /* Frame height in rows: ROWS from angel-config.js (unit-tested). */
+  --angel-frame-rows: 52;
+  --angel-font-max: 0.75rem;
   display: none;
   inline-size: max-content;
   margin: 0 auto var(--space-6);
@@ -526,9 +534,10 @@ a:hover {
     z-index: -1;
     margin: 0;
     font-size: min(
-      0.5rem,
+      var(--angel-font-max),
       ((100vw - var(--content-width)) / 2 - 2 * var(--space-4)) /
-        var(--angel-frame-em)
+        var(--angel-frame-em),
+      (100vh - 2 * var(--space-8)) / var(--angel-frame-rows)
     );
     transform: translateY(-50%);
   }
