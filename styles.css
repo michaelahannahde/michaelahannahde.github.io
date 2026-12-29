@@ -39,6 +39,9 @@
   --font-size-lg: 1.25rem;
   --font-size-xl: clamp(2rem, 6vw, 3.25rem);
   --font-size-h2: clamp(1.375rem, 3vw, 1.75rem);
+  /* Hierarchy from size and colour: 600 at most, labels at 500. */
+  --font-weight-heading: 600;
+  --font-weight-label: 500;
   --line-height-base: 1.6;
   --line-height-tight: 1.2;
 
@@ -123,6 +126,7 @@ h2,
 h3 {
   margin: 0;
   font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-heading);
   line-height: var(--line-height-tight);
 }
 
@@ -150,9 +154,11 @@ a:hover {
 /* 3. Layout ---------------------------------------------------------------- */
 
 /*
- * Not sticky on purpose: the header wraps to two or more rows at most widths
- * (brand, eight links and the buttons), so a pinned header would hide section
- * headings after an in-page jump. The brand link leads back to the top.
+ * Two rows at every width: the name and the buttons, then the links. Brand,
+ * eight links and both buttons do not fit one row of the content width, and a
+ * real name will be longer than the placeholder (owner's choice).
+ * Not sticky on purpose: a pinned two-row header would hide section headings
+ * after an in-page jump. The brand link leads back to the top.
  */
 .site-header {
   background: var(--color-background);
@@ -173,7 +179,7 @@ a:hover {
 
 .site-header__brand {
   font-family: var(--font-family-mono);
-  font-weight: 700;
+  font-weight: var(--font-weight-label);
   color: var(--color-text);
   text-decoration: none;
 }
@@ -317,8 +323,9 @@ a:hover {
   font-size: var(--font-size-h2);
 }
 
+/* Muted, not accent: decorative, and still above 3:1 on the background. */
 .section__title::before {
-  color: var(--color-accent);
+  color: var(--color-text-muted);
   content: "## " / "";
 }
 
@@ -425,7 +432,7 @@ a:hover {
   display: grid;
   gap: var(--space-1);
   padding-inline-start: var(--space-4);
-  border-inline-start: 2px solid var(--color-accent);
+  border-inline-start: var(--border-width) solid var(--color-border);
 }
 
 .timeline__period {
@@ -490,7 +497,7 @@ a:hover {
 
 .skill-list__term {
   font-family: var(--font-family-mono);
-  font-weight: 700;
+  font-weight: var(--font-weight-label);
 }
 
 .skill-list__value {
@@ -641,11 +648,6 @@ a:hover {
 /* Breakpoints (mobile first) ------------------------------------------------ */
 
 @media (min-width: 768px) {
-  .site-nav {
-    order: 0;
-    width: auto;
-  }
-
   .card-grid {
     grid-template-columns: repeat(2, 1fr);
   }
