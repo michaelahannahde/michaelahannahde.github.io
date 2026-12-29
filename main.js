@@ -6,7 +6,7 @@
  * that and remembers the choice in localStorage.
  *
  * A classic script, not an ES module, on purpose: module scripts are always
- * deferred, but stored choices must be set on <html> before the body renders,
+ * deferred, but the stored theme must be set on <html> before the body renders,
  * or the visitor sees a flash of the other theme. The button is wired once
  * the DOM is ready.
  */
@@ -19,6 +19,11 @@
   const DARK_QUERY = "(prefers-color-scheme: dark)";
   const THEME_TOGGLE_SELECTOR = ".theme-toggle";
   const THEME_LABEL_SELECTOR = ".theme-toggle__label";
+  // Left behind by the scanline overlay removed on 2026-12-29 (T-8); nothing
+  // reads it any more. These are the intended "crt" hits in a repo-wide grep.
+  // The cleanup can be removed once visitors from before that removal are
+  // unlikely.
+  const LEGACY_CRT_STORAGE_KEY = "micha-web-crt";
 
   const root = document.documentElement;
 
@@ -50,6 +55,19 @@
       localStorage.setItem(key, value);
     } catch {
       // Private mode or storage disabled: the choice lasts for this page view only.
+    }
+  }
+
+  /**
+   * Deletes a saved value. Blocked storage leaves nothing to delete, so the
+   * error is deliberately not surfaced.
+   * @param {string} key localStorage key
+   */
+  function removePreference(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Private mode or storage disabled: nothing was stored.
     }
   }
 
@@ -106,6 +124,7 @@
   if (storedTheme) {
     root.dataset.theme = storedTheme;
   }
+  removePreference(LEGACY_CRT_STORAGE_KEY);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initThemeToggle);
