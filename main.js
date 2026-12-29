@@ -1,13 +1,13 @@
 /**
- * Display preferences for the micha_web portfolio: theme and CRT effect.
+ * Display preference for the micha_web portfolio: the colour theme.
  *
  * The page works without this script: it then follows the visitor's system
- * theme through CSS light-dark() and shows the CRT effect. This script only
- * adds two buttons to change that and remembers the choices in localStorage.
+ * theme through CSS light-dark(). This script only adds a button to change
+ * that and remembers the choice in localStorage.
  *
  * A classic script, not an ES module, on purpose: module scripts are always
  * deferred, but stored choices must be set on <html> before the body renders,
- * or the visitor sees a flash of the other state. The buttons are wired once
+ * or the visitor sees a flash of the other theme. The button is wired once
  * the DOM is ready.
  */
 (() => {
@@ -19,11 +19,6 @@
   const DARK_QUERY = "(prefers-color-scheme: dark)";
   const THEME_TOGGLE_SELECTOR = ".theme-toggle";
   const THEME_LABEL_SELECTOR = ".theme-toggle__label";
-
-  const CRT_STORAGE_KEY = "micha-web-crt";
-  const CRT_ON = "on";
-  const CRT_OFF = "off";
-  const CRT_TOGGLE_SELECTOR = ".crt-toggle";
 
   const root = document.documentElement;
 
@@ -104,37 +99,6 @@
       .addEventListener("change", () => renderThemeToggle(button));
   }
 
-  /**
-   * Shows whether the CRT effect is on. The button keeps its fixed label
-   * ("CRT effect"), so the state goes into aria-pressed instead of the text;
-   * the CSS draws [x] or [ ] from that attribute.
-   * @param {HTMLButtonElement} button
-   */
-  function renderCrtToggle(button) {
-    button.setAttribute("aria-pressed", String(root.dataset.crt !== CRT_OFF));
-  }
-
-  function initCrtToggle() {
-    const button = document.querySelector(CRT_TOGGLE_SELECTOR);
-    if (!button) {
-      return;
-    }
-    renderCrtToggle(button);
-    button.hidden = false;
-
-    button.addEventListener("click", () => {
-      const next = root.dataset.crt === CRT_OFF ? CRT_ON : CRT_OFF;
-      root.dataset.crt = next;
-      storePreference(CRT_STORAGE_KEY, next);
-      renderCrtToggle(button);
-    });
-  }
-
-  function initToggles() {
-    initThemeToggle();
-    initCrtToggle();
-  }
-
   const storedTheme = readPreference(THEME_STORAGE_KEY, [
     THEME_LIGHT,
     THEME_DARK,
@@ -143,14 +107,9 @@
     root.dataset.theme = storedTheme;
   }
 
-  const storedCrt = readPreference(CRT_STORAGE_KEY, [CRT_ON, CRT_OFF]);
-  if (storedCrt) {
-    root.dataset.crt = storedCrt;
-  }
-
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initToggles);
+    document.addEventListener("DOMContentLoaded", initThemeToggle);
   } else {
-    initToggles();
+    initThemeToggle();
   }
 })();

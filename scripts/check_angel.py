@@ -10,7 +10,7 @@ and a local Google Chrome.
     pip install playwright
 
 The script serves the site itself on 127.0.0.1 and checks:
-  - margin layout (1440, 1280 and 1200 px, both themes, CRT on and off):
+  - margin layout (1440, 1280 and 1200 px, both themes):
     fixed, behind the content,
     aria-hidden, ignores the pointer, no overlap with the content, no
     horizontal overflow, actually visible (pixels change without it); at
@@ -57,8 +57,6 @@ FOOTER_WIDTHS = (1199, 768, 390, 320)
 PHONE_WIDTHS = (390, 320)
 PHONE_CPU_SLOWDOWN = 4  # a mid-range phone is roughly four times slower
 ENLARGED_FONT = "12px"  # a common browser minimum font size
-# Turns the CRT effect off the way the toggle does (main.js reads this key).
-CRT_OFF = "localStorage.setItem('micha-web-crt', 'off');"
 # Compared area starts this far inside the card: its rounded corners let the page
 # background (and so the angel) show through, by design.
 CARD_EDGE_PX = 12
@@ -237,15 +235,12 @@ def check_margin_turns(report: Report, browser: Browser, url: str) -> None:
 
 
 def check_margin_placement(report: Report, browser: Browser, url: str) -> None:
-    """Margin widths, both themes, CRT on and off: fixed, behind, visible, beside the content."""
-    cases = [(width, scheme, "") for width in MARGIN_WIDTHS for scheme in ("dark", "light")]
-    cases.append((MARGIN_WIDTHS[-1], "dark", CRT_OFF))
-    for width, scheme, init in cases:
-        label = f"{width} {scheme}" + (" CRT off" if init else "")
-        page, errors = open_page(browser, url, {"width": width, "scheme": scheme, "init": init})
+    """Margin widths, both themes: fixed, behind, visible, beside the content."""
+    cases = [(width, scheme) for width in MARGIN_WIDTHS for scheme in ("dark", "light")]
+    for width, scheme in cases:
+        label = f"{width} {scheme}"
+        page, errors = open_page(browser, url, {"width": width, "scheme": scheme})
         wait_for_first_frame(page)
-        if init:
-            report.check(f"{label}: CRT effect is off", page.evaluate("document.documentElement.dataset.crt") == "off")
         angel = page.evaluate(ANGEL_BOX)
         content = page.evaluate(CONTENT_BOX)
         traits = page.evaluate(
